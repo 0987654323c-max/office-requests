@@ -1,1 +1,148 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة مكتب النائب جاسم عطوان الموسوي</title>
+<style>
+body{font-family:Tahoma,Arial;background:#f3f5f4;margin:0;color:#222}
+header{background:#075b43;color:white;text-align:center;padding:25px 12px}
+nav{display:flex;justify-content:center;gap:10px;padding:15px}
+button{background:#087653;color:white;border:0;padding:13px 18px;border-radius:8px;font-size:16px;cursor:pointer}
+main{max-width:600px;margin:15px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #ccc}
+input,textarea,select{width:100%;padding:12px;margin:8px 0 15px;box-sizing:border-box;border:1px solid #ccc;border-radius:7px;font-size:16px}
+label{font-weight:bold}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2}
+button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+
+<header>
+<h2>مكتب النائب جاسم عطوان الموسوي</h2>
+<p>بوابة تقديم ومتابعة طلبات المواطنين</p>
+</header>
+
+<nav>
+<button onclick="showPage('request')">تقديم طلب</button>
+<button onclick="showPage('track')">متابعة طلب</button>
+</nav>
+
+<main>
+<section class="card" id="request">
+<h3>استمارة تقديم طلب</h3>
+
+<label>الاسم الكامل</label>
+<input id="name" placeholder="اكتب الاسم الكامل">
+
+<label>اسم الأم</label>
+<input id="mother" placeholder="اكتب اسم الأم">
+
+<label>رقم الهاتف</label>
+<input id="phone" placeholder="07xxxxxxxxx">
+
+<label>المحافظة</label>
+<input id="city" value="ميسان">
+
+<label>القضاء أو الناحية</label>
+<input id="area" placeholder="القضاء أو الناحية">
+
+<label>نوع الطلب</label>
+<select id="kind">
+<option value="طلب مقابلة">طلب مقابلة</option>
+<option value="طلب مساعدة">طلب مساعدة</option>
+<option value="طلب نقل">طلب نقل</option>
+<option value="طلب آخر">طلب آخر</option>
+</select>
+
+<label>تفاصيل الطلب</label>
+<textarea id="details" rows="5" placeholder="اكتب تفاصيل طلبك"></textarea>
+
+<button id="sendButton" onclick="sendRequest()">إرسال الطلب</button>
+<p id="result"></p>
+</section>
+
+<section class="card" id="track" style="display:none">
+<h3>متابعة الطلب</h3>
+<input id="code" placeholder="رقم المتابعة">
+<input id="secret" placeholder="الرمز السري">
+<p>خدمة المتابعة ستُفعّل بعد إعداد نظام الاستعلام.</p>
+</section>
+</main>
+
+<script>
+function showPage(id){
+document.getElementById("request").style.display=id==="request"?"block":"none";
+document.getElementById("track").style.display=id==="track"?"block":"none";
+}
+
+const SUPABASE_URL="https://yxriquixynnbzshjtkj.supabase.co";
+const SUPABASE_KEY="sb_publishable_MNGQIen_JrJsm6vis_-23Q_yeZmb8xq";
+
+async function sendRequest(){
+
+const button=document.getElementById("sendButton");
+const result=document.getElementById("result");
+
+const data={
+full_name:document.getElementById("name").value.trim(),
+mother_name:document.getElementById("mother").value.trim(),
+phone:document.getElementById("phone").value.trim(),
+province:document.getElementById("city").value.trim(),
+district:document.getElementById("area").value.trim(),
+request_type:document.getElementById("kind").value,
+details:document.getElementById("details").value.trim()
+};
+
+if(Object.values(data).some(v=>!v)){
+alert("يرجى ملء جميع الحقول");
+return;
+}
+
+button.disabled=true;
+button.innerText="جارٍ إرسال الطلب...";
+result.innerText="";
+
+try{
+
+const response=await fetch(
+SUPABASE_URL+"/functions/v1/submit-request",
+{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"apikey":SUPABASE_KEY
+},
+body:JSON.stringify(data)
+}
+);
+
+const answer=await response.json();
+
+if(!response.ok||!answer.success){
+throw new Error(answer.error||"تعذر إرسال الطلب");
+}
+
+result.innerText=
+"تم استلام طلبك بنجاح\n"+
+"رقم المتابعة: "+answer.tracking_code+"\n"+
+"الرمز السري: "+answer.tracking_secret+"\n"+
+"احتفظ بالرمزين لمتابعة طلبك.";
+
+button.innerText="تم الإرسال";
+
+}catch(error){
+
+result.innerText="تعذر إرسال الطلب: "+error.message;
+button.disabled=false;
+button.innerText="إرسال الطلب";
+
+}
+
+}
+</script>
+</body>
+</html>
+
